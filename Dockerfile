@@ -13,13 +13,15 @@ RUN apt-get update && apt-get install -y \
 COPY pyproject.toml .
 COPY uv.lock .
 
+# # Copy application code and readme
+COPY app/ ./app/
+COPY README.md .
+
 # Install dependencies using uv
 # --no-dev excludes development dependencies
 # --frozen ensures we use exact versions from uv.lock
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --editable
 
-# # Copy application code
-# COPY app/ ./app/
 
 # Create non-root user for security
 RUN useradd -m -u 1000 apiuser && chown -R apiuser:apiuser /app
