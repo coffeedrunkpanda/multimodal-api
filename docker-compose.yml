@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  api:
+    # Build configuration
+    build:
+      context: .              # Build from current directory
+      dockerfile: Dockerfile  # Use this Dockerfile
+    
+    container_name: multimodal-api
+    
+    # Port mapping: host_port:container_port
+    # Maps localhost:8000 to container's port 8000
+    ports:
+      - "8000:8000"
+    
+    # Environment variables passed to the container
+    environment:
+      # Show Python output immediately (important for logs)
+      - PYTHONUNBUFFERED=1
+      
+      # GPU support (uncomment if you have NVIDIA GPU + nvidia-docker)
+      # - CUDA_VISIBLE_DEVICES=0
+    
+    # Volume mounts: host_path:container_path
+    volumes:
+      # Mount source code for hot reload during development
+      # :ro means read-only (container can't modify host files)
+      - ./app:/app/app:ro
+      
+      # Mount logs directory (container can write here)
+      - ./logs:/app/logs
+    
+    # Restart policy: restart container if it crashes
+    # Options: no, always, on-failure, unless-stopped
+    restart: unless-stopped
+    
+    # GPU support configuration (uncomment if you have NVIDIA GPU)
+    # Requires nvidia-docker2 installed
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1                    # Number of GPUs to use
+    #           capabilities: [gpu]         # Enable GPU capabilities
+    
+    # Health check configuration
+    healthcheck:
+      # Command to check if container is healthy
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s      # Check every 30 seconds
+      timeout: 10s       # Wait max 10s for response
+      retries: 3         # Mark unhealthy after 3 failed attempts
+      start_period: 60s  # Grace period on startup (model loading takes time)
+    
+    # Connect to custom network
+    networks:
+      - multimodal-network
+
+# Network definition
+# Creates an isolated network for the services
+networks:
+  multimodal-network:
+    driver: bridge  # Standard Docker bridge network
